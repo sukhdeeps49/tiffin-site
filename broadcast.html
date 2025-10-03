@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Broadcast Offer</title>
+<style>
+  body{font-family:Arial, sans-serif;margin:20px;background:#f9f9f9}
+  h1{color:#333}
+  textarea{width:100%;height:100px;margin:10px 0;padding:10px}
+  table{width:100%;border-collapse:collapse;margin-top:20px;background:white}
+  th,td{border:1px solid #ccc;padding:8px;text-align:left}
+  th{background:#eee}
+  .btn{background:#007BFF;color:#fff;padding:8px 12px;border:none;border-radius:5px;cursor:pointer;margin-top:15px}
+  .btn:hover{background:#0056b3}
+</style>
+</head>
+<body>
+  <h1>Broadcast Offer</h1>
+  
+  <label for="offerMessage">Write your offer message:</label>
+  <textarea id="offerMessage" placeholder="Type your message here..."></textarea>
+  
+  <h3>Select Customers:</h3>
+  <table id="customersTable">
+    <thead>
+      <tr><th>Select</th><th>Name</th><th>Phone</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+  
+  <button class="btn" id="sendBtn">Send Messages</button>
+  <button class="btn" onclick="window.location.href='summary.html'">⬅ Back to Summary</button>
+
+<script>
+(function(){
+  const customers = JSON.parse(localStorage.getItem('customers')) || [];
+  const tbody = document.querySelector('#customersTable tbody');
+  
+  if(customers.length === 0){
+    tbody.innerHTML = '<tr><td colspan="3">No customers found.</td></tr>';
+  } else {
+    tbody.innerHTML = customers.map((c,i)=> `
+      <tr>
+        <td><input type="checkbox" id="chk${i}" checked></td>
+        <td>${c.name}</td>
+        <td>${c.contact}</td>
+      </tr>
+    `).join('');
+  }
+
+  document.getElementById('sendBtn').addEventListener('click', ()=>{
+    const msg = document.getElementById('offerMessage').value;
+    if(!msg.trim()){ alert("Please write a message first!"); return; }
+    
+    customers.forEach((c,i)=>{
+      if(document.getElementById('chk'+i)?.checked){
+        const message = encodeURIComponent(msg);
+        window.open(`sms:${c.contact}?body=${message}`, '_blank');
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

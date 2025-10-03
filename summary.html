@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tiffin Summary</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; background:#f9f9f9; }
+  h1 { color:#333; }
+  .summary-box { background:#fff; padding:15px; margin-bottom:20px; border-radius:8px; box-shadow:0 2px 5px rgba(0,0,0,0.2); }
+  .summary-box p { margin:5px 0; }
+  .btn { background:#007BFF; color:#fff; padding:8px 12px; border:none; border-radius:5px; cursor:pointer; margin-right:8px; margin-top:5px; }
+  .btn:hover { background:#0056b3; }
+  .no-print { display:inline-block; }
+  table { width:100%; border-collapse:collapse; background:white; margin-top:10px; }
+  th, td { border:1px solid #ccc; padding:8px; text-align:left; }
+  th { background:#eee; }
+  @media print { .no-print { display:none !important; } body{margin:0;} table{page-break-after:auto;} tr{page-break-inside:avoid; page-break-after:auto;} }
+</style>
+</head>
+<body>
+
+<h1>Tiffin Summary</h1>
+
+<div class="summary-box">
+  <p><strong>Total Customers:</strong> <span id="totalCustomers">0</span></p>
+  <p><strong>Total Revenue:</strong> $<span id="totalRevenue">0.00</span></p>
+  <p><strong>Latest Start Date:</strong> <span id="latestDate">-</span></p>
+  <button class="btn no-print" onclick="window.location.href='broadcast.html'">📢 Broadcast Offer</button>
+  <button class="btn no-print" onclick="window.print()">🖨 Print Summary</button>
+</div>
+
+<table id="customersTable">
+  <thead>
+    <tr>
+      <th>Name</th>
+      <th>Contact</th>
+      <th>Address</th>
+      <th>Date Started</th>
+      <th>Cost (USD)</th>
+      <th>Special Request</th>
+      <th>Actions</th>
+    </tr>
+  </thead>
+  <tbody>
+    <!-- Customers rows inserted by JS -->
+  </tbody>
+</table>
+
+<script>
+(function(){
+  const customers = JSON.parse(localStorage.getItem('customers')) || [];
+  const tbody = document.querySelector('#customersTable tbody');
+  
+  // Summary calculations
+  document.getElementById('totalCustomers').textContent = customers.length;
+  const totalRevenue = customers.reduce((sum,c)=>sum + (parseFloat(c.cost)||0), 0);
+  document.getElementById('totalRevenue').textContent = totalRevenue.toFixed(2);
+  
+  const dates = customers.map(c=>c.dateStarted).filter(d=>d);
+  if(dates.length > 0){
+    const latest = new Date(Math.max(...dates.map(d=>new Date(d))));
+    document.getElementById('latestDate').textContent = latest.toISOString().split('T')[0];
+  } else {
+    document.getElementById('latestDate').textContent = '-';
+  }
+  
+  // Render customer table
+  if(customers.length === 0){
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;">No customers found.</td></tr>';
+  } else {
+    tbody.innerHTML = customers.map((c,i)=>`
+      <tr>
+        <td>${escapeHtml(c.name)}</td>
+        <td>${escapeHtml(c.contact)}</td>
+        <td>${escapeHtml(c.address)}</td>
+        <td>${escapeHtml(c.dateStarted)}</td>
+        <td>$${escapeHtml(c.cost)}</td>
+        <td>${escapeHtml(c.special)}</td>
+        <td><button onclick="sendPaymentReminder('${c.name}','${c.contact}')">Payment Reminder</button></td>
+      </tr>
+    `).join('');
+  }
+
+  // Functions
+  window.sendPaymentReminder = function(name, contact){
+    const message = encodeURIComponent(`Hello ${name}, this is a reminder about your upcoming tiffin payment. Please clear your dues. Thank you!`);
+    window.location.href = `sms:${contact}?body=${message}`;
+  }
+
+  function escapeHtml(str){
+    if(!str) return '';
+    return String(str).replace(/[&<>\"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+  }
+
+})();
+</script>
+
+</body>
+</html>
